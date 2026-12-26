@@ -1,15 +1,11 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 describe("Haskell upstream parser regressions", () => {
   let editor;
 
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-haskell");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.haskell"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-haskell", "source.haskell");
   });
-
-  afterEach(() => editor?.destroy());
 
   it("keeps type aliases available to the symbol query", async () => {
     editor.setText("type Name = String\n");

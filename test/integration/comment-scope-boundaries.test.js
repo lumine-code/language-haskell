@@ -1,30 +1,19 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const path = require("path");
 
 // A line-comment scope is also a promise that appending ordinary text at its
 // end stays inside the comment. Closed blocks and comment-styled syntax must
 // not make that promise to the editor's retained highlighting.
 describe("language-haskell comment scope boundaries", () => {
-  let editor;
-
-  beforeEach(async () => {
-    await lumine.packages.activatePackage(path.resolve(__dirname, "../.."));
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.haskell"));
-  });
-
-  afterEach(() => editor?.destroy());
-
   const samples = [
     ["{- note -}", "note", "comment.block.haskell"],
     ["-- note", "note", "comment.line.haskell"],
     ["-- | note", "note", "comment.line.documentation.haskell"],
     ["{-| note -}", "note", "comment.block.documentation.haskell"],
   ];
-  for (const [text, token, expected, grammarScope] of samples) {
-    it("classifies " + JSON.stringify(text) + " as " + expected, async () => {
-      if (grammarScope) editor.setGrammar(lumine.grammars.grammarForScopeName(grammarScope));
+  for (const [text, token, expected, grammarScope = "source.haskell"] of samples) {
+    it("classifies " + JSON.stringify(text) + " as " + expected, async (t) => {
+      const editor = await globalThis.grammarFixtures.open(t, "language-haskell", grammarScope);
       editor.setText(text);
       await editor.languageMode.ready;
       await editor.languageMode.atGrammarSettlement();
@@ -32,17 +21,11 @@ describe("language-haskell comment scope boundaries", () => {
       const position = editor.getBuffer().positionForCharacterIndex(text.indexOf(token));
       const scopes = editor.scopeDescriptorForBufferPosition(position).getScopesArray();
       assert.ok(scopes.includes(expected));
-      if (!expected.startsWith("comment.line.")) {
-        assert.equal(
-          scopes.some((scope) => scope.startsWith("comment.line.")),
-          false,
-        );
-      } else {
-        assert.equal(
-          scopes.some((scope) => scope.startsWith("comment.block.")),
-          false,
-        );
-      }
+      const opposite = expected.startsWith("comment.line.") ? "comment.block." : "comment.line.";
+      assert.equal(
+        scopes.some((scope) => scope.startsWith(opposite)),
+        false,
+      );
     });
   }
 });

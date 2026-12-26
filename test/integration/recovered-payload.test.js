@@ -1,15 +1,12 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 describe("language-haskell recovered multiline payload", () => {
   let editor;
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-haskell");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.haskell"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-haskell", "source.haskell");
     editor.update({ tabLength: 4, softTabs: true });
     await editor.whenGrammarSettled();
   });
-  afterEach(() => editor?.destroy());
 
   for (const { opener, punctuation, control } of [
     { opener: "value = [quote|", punctuation: "{", control: "value = [quote|raw|]\nvalues = [" },
