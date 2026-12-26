@@ -1,7 +1,8 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("language-haskell editing defaults", () => {
   let editor;
   beforeEach(async () => {
-    jasmine.useRealClock();
     await lumine.packages.activatePackage("language-source");
     await lumine.packages.activatePackage("language-haskell");
     await lumine.packages.activatePackage("bracket-matcher");
@@ -19,23 +20,23 @@ describe("language-haskell editing defaults", () => {
     await editor.whenGrammarSettled();
     await editor.toggleLineCommentsForBufferRows(0, editor.getLastBufferRow());
     await editor.whenGrammarSettled();
-    expect(editor.lineTextForBufferRow(0)).toBe("-- foldl' combine initial values");
+    assert.equal(editor.lineTextForBufferRow(0), "-- foldl' combine initial values");
     await editor.toggleLineCommentsForBufferRows(0, editor.getLastBufferRow());
     await editor.whenGrammarSettled();
-    expect(editor.getText()).toBe("foldl' combine initial values");
+    assert.equal(editor.getText(), "foldl' combine initial values");
   });
 
   it("provides real block delimiters to snippet and comment consumers", async () => {
     const delimiters = await editor.getCommentDelimitersForBufferPosition([0, 0]);
-    expect(delimiters.block).toEqual(["{-", "-}"]);
-    expect(delimiters.line).toBe("--");
+    assert.deepEqual(delimiters.block, ["{-", "-}"]);
+    assert.equal(delimiters.line, "--");
   });
 
   it("selects a complete language identifier without including adjacent syntax", () => {
     const index = editor.getText().indexOf("foldl'");
     editor.setCursorBufferPosition(editor.getBuffer().positionForCharacterIndex(index + 2));
     editor.selectWordsContainingCursors();
-    expect(editor.getSelectedText()).toBe("foldl'");
+    assert.equal(editor.getSelectedText(), "foldl'");
   });
   it("keeps explicit user word-boundary overrides", () => {
     const options = { scopeSelector: ".source.haskell" };
@@ -44,7 +45,7 @@ describe("language-haskell editing defaults", () => {
       const index = editor.getText().indexOf("foldl'");
       editor.setCursorBufferPosition(editor.getBuffer().positionForCharacterIndex(index + 2));
       editor.selectWordsContainingCursors();
-      expect(editor.getSelectedText()).not.toBe("foldl'");
+      assert.notEqual(editor.getSelectedText(), "foldl'");
     } finally {
       lumine.config.unset("editor.nonWordCharacters", options);
     }
@@ -55,18 +56,19 @@ describe("language-haskell editing defaults", () => {
     await editor.whenGrammarSettled();
     for (const character of "'Just") await editor.insertText(character);
     await editor.whenGrammarSettled();
-    expect(editor.getText()).toBe("'Just");
+    assert.equal(editor.getText(), "'Just");
     editor.setText("type Result = 'Just Bool");
     await editor.whenGrammarSettled();
-    expect(
+    assert.equal(
       editor.getSyntaxNodeAtBufferPosition([0, 15], (node) => node.type === "promoted")?.text,
-    ).toBe("'Just");
+      "'Just",
+    );
     editor.setText("type Values = ");
     await editor.whenGrammarSettled();
     editor.setCursorBufferPosition([0, Infinity]);
     for (const character of "'[Int, Bool]") await editor.insertText(character);
     await editor.whenGrammarSettled();
-    expect(editor.getText()).toBe("type Values = '[Int, Bool]");
+    assert.equal(editor.getText(), "type Values = '[Int, Bool]");
   });
 
   it("keeps a manually typed character literal valid", async () => {
@@ -75,8 +77,9 @@ describe("language-haskell editing defaults", () => {
     editor.setCursorBufferPosition([0, Infinity]);
     for (const character of "'x'") await editor.insertText(character);
     await editor.whenGrammarSettled();
-    expect(editor.getText()).toBe("value = 'x'");
-    expect(editor.getSyntaxNodeAtBufferPosition([0, 9], (node) => node.type === "char")?.text).toBe(
+    assert.equal(editor.getText(), "value = 'x'");
+    assert.equal(
+      editor.getSyntaxNodeAtBufferPosition([0, 9], (node) => node.type === "char")?.text,
       "'x'",
     );
   });
